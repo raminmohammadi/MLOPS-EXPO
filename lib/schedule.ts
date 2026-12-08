@@ -16,7 +16,7 @@ function est(hour: number, minute: number): Date {
 
 export const SCHEDULE = {
   /** The one and only voting window. */
-  voting: { start: est(5, 0), end: est(13, 0), label: '9:00 AM – 1:00 PM EST' },
+  voting: { start: est(9, 0), end: est(13, 0), label: '9:00 AM – 1:00 PM EST' },
   /** Live leaderboard unlocks as soon as voting closes. */
   leaderboardAt: est(13, 0),
   eventDateLabel: 'December 8, 2026',
