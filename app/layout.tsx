@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MLOps Expo Season 6",
-  description: "Season 6 MLOps Expo — watch team demos and cast your vote.",
+  title: "MLOps Expo Chapter 7",
+  description: "MLOps Expo Chapter 7 — browse the teams and cast your vote.",
 };
 
 export default function RootLayout({
@@ -40,9 +40,9 @@ export default function RootLayout({
             <div className="h-8 w-px bg-slate-700 mx-1" />
             <div>
               <p className="text-white font-bold text-2xl tracking-tight leading-none">
-                MLOps Expo <span className="text-blue-400">Season 6</span>
+                MLOps Expo <span className="text-blue-400">Chapter 7</span>
               </p>
-              <p className="text-slate-500 text-xs mt-0.5 tracking-wide">April 15, 2026</p>
+              <p className="text-slate-500 text-xs mt-0.5 tracking-wide">December 8, 2026</p>
             </div>
           </Link>
 
@@ -53,12 +53,6 @@ export default function RootLayout({
               className="px-4 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
             >
               🗳️ Live Voting
-            </Link>
-            <Link
-              href="/showcase"
-              className="px-4 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              🎬 Showcase
             </Link>
           </nav>
         </div>

@@ -1,7 +1,7 @@
 // Server Component — runs on the server, so Date.now() is authoritative.
 import teamsData from '@/lib/teams.json';
 import VoteForm from '@/components/VoteForm';
-import { isSectionVotingOpen } from '@/lib/schedule';
+import { isVotingOpen } from '@/lib/schedule';
 
 export default async function VotePage({
   searchParams,
@@ -24,7 +24,7 @@ export default async function VotePage({
   }
 
   // Server-side check — this is the authoritative gate.
-  const votingOpen = isSectionVotingOpen(team.section);
+  const votingOpen = isVotingOpen();
 
   return <VoteForm team={team} votingOpen={votingOpen} />;
 }

@@ -2,9 +2,8 @@
 import { useEffect, useState } from 'react';
 
 interface TeamWithVotes {
-  id: string;
+  id: number;
   name: string;
-  logo: string;
   voteCount: number;
 }
 
@@ -29,14 +28,16 @@ export default function Leaderboard() {
       {topTeams.map((team, index) => (
         <div key={team.id} className="flex items-center bg-slate-900 border border-slate-800 p-4 rounded-lg">
           <span className="text-3xl font-black text-slate-800 w-12">{index + 1}</span>
-          <img src={`/logos/${team.logo}`} className="w-10 h-10 rounded-full object-contain mr-4 border border-slate-700 bg-slate-800" alt="" />
+          <div className="flex items-center justify-center w-10 h-10 rounded-full mr-4 border border-slate-700 bg-slate-800 text-sm font-bold text-slate-300 tabular-nums shrink-0">
+            {team.id}
+          </div>
           <div className="flex-1">
             <div className="font-bold">{team.name}</div>
             <div className="text-xs text-slate-500">{team.voteCount} Votes</div>
           </div>
           <div className="h-2 w-24 bg-slate-800 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-blue-600 transition-all duration-500" 
+            <div
+              className="h-full bg-blue-600 transition-all duration-500"
               style={{ width: `${(team.voteCount / (topTeams[0]?.voteCount || 1)) * 100}%` }}
             />
           </div>

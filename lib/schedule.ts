@@ -1,52 +1,48 @@
 /**
- * MLOps Expo Season 6 — April 15, 2026
- * All session windows are in EDT (UTC−4).
+ * MLOps Expo Chapter 7 — December 8, 2026
+ * A single voting section. All times are in EST (UTC−5).
  */
 
-const EVENT_DATE = '2026-04-15';
+const EVENT_DATE = '2026-12-08';
 
-/** Convert an EDT wall-clock time on the event day to a UTC Date. */
-function edt(hour: number, minute: number): Date {
-  // EDT = UTC − 4  →  UTC = EDT + 4
-  const utcHour = hour + 4;
+/** Convert an EST wall-clock time on the event day to a UTC Date. */
+function est(hour: number, minute: number): Date {
+  // EST = UTC − 5  →  UTC = EST + 5
+  const utcHour = hour + 5;
   return new Date(
     `${EVENT_DATE}T${String(utcHour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00Z`,
   );
 }
 
 export const SCHEDULE = {
-  section1: { start: edt(9, 30),  end: edt(11, 30), label: '9:30 AM – 11:30 AM EDT' },
-  section2: { start: edt(15, 0),  end: edt(16, 0),  label: '12:00 PM – 2:00 PM EDT' },
-  leaderboardAt: edt(14, 30),
+  /** The one and only voting window. */
+  voting: { start: est(9, 0), end: est(13, 0), label: '9:00 AM – 1:00 PM EST' },
+  /** Live leaderboard unlocks as soon as voting closes. */
+  leaderboardAt: est(13, 0),
+  eventDateLabel: 'December 8, 2026',
 } as const;
 
 // ── Phase ─────────────────────────────────────────────────────────────────────
 
 export type Phase =
   | { kind: 'before_event' }
-  | { kind: 'section_1' }
-  | { kind: 'between_sections' }
-  | { kind: 'section_2' }
+  | { kind: 'voting' }
   | { kind: 'post_voting'; leaderboardReady: boolean };
 
 export function getPhase(now = new Date()): Phase {
-  const { section1, section2, leaderboardAt } = SCHEDULE;
-  if (now < section1.start)  return { kind: 'before_event' };
-  if (now < section1.end)    return { kind: 'section_1' };
-  if (now < section2.start)  return { kind: 'between_sections' };
-  if (now < section2.end)    return { kind: 'section_2' };
+  const { voting, leaderboardAt } = SCHEDULE;
+  if (now < voting.start) return { kind: 'before_event' };
+  if (now < voting.end)   return { kind: 'voting' };
   return { kind: 'post_voting', leaderboardReady: now >= leaderboardAt };
 }
 
 // ── Voting window ─────────────────────────────────────────────────────────────
 
 /**
- * Returns true only while the given section's voting window is open.
+ * Returns true only while the single voting window is open.
  * Used both client-side (UI gating) and server-side (API gating).
  */
-export function isSectionVotingOpen(section: number, now = new Date()): boolean {
-  const { section1, section2 } = SCHEDULE;
-  if (section === 1) return now >= section1.start && now < section1.end;
-  if (section === 2) return now >= section2.start && now < section2.end;
-  return false;
+export function isVotingOpen(now = new Date()): boolean {
+  const { voting } = SCHEDULE;
+  return now >= voting.start && now < voting.end;
 }

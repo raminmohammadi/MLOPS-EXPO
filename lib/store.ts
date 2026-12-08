@@ -8,6 +8,9 @@
  *
  * On Vercel production a single warm lambda handles the expo traffic, so
  * /tmp is effectively durable for the lifetime of the event.
+ *
+ * Voting rule: one vote per voter, total. Once an email has voted for any
+ * team it cannot vote again.
  */
 
 import fs from 'fs';
@@ -18,15 +21,16 @@ const STORE_PATH = path.join('/tmp', 'mlops-votes.json');
 interface StoreData {
   /** teamId → vote count */
   votes: Record<string, number>;
-  /** normalised email → array of teamIds already voted for */
-  emailVotes: Record<string, string[]>;
+  /** normalised email → the single teamId that voter chose */
+  voters: Record<string, string>;
 }
 
 function read(): StoreData {
   try {
-    return JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8')) as StoreData;
+    const raw = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8')) as Partial<StoreData>;
+    return { votes: raw.votes ?? {}, voters: raw.voters ?? {} };
   } catch {
-    return { votes: {}, emailVotes: {} };
+    return { votes: {}, voters: {} };
   }
 }
 
@@ -44,13 +48,12 @@ export function recordVote(
 ): { success: boolean; message: string } {
   const data = read();
   const normalised = email.toLowerCase().trim();
-  const alreadyVoted = data.emailVotes[normalised] ?? [];
 
-  if (alreadyVoted.includes(teamId)) {
-    return { success: false, message: 'You have already voted for this team.' };
+  if (data.voters[normalised]) {
+    return { success: false, message: 'You have already cast your vote.' };
   }
 
-  data.emailVotes[normalised] = [...alreadyVoted, teamId];
+  data.voters[normalised] = teamId;
   data.votes[teamId] = (data.votes[teamId] ?? 0) + 1;
   write(data);
 

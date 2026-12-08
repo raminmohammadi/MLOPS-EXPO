@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import teamsData from '@/lib/teams.json';
 import { recordVote } from '@/lib/store';
-import { isSectionVotingOpen } from '@/lib/schedule';
+import { isVotingOpen } from '@/lib/schedule';
+import { isAllowedEmail, ALLOWED_EMAIL_DOMAINS_LABEL } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,10 +30,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unknown team.' }, { status: 400 });
   }
 
-  // Server-side time gate — rejects votes outside the section's window.
-  if (!isSectionVotingOpen(team.section)) {
+  // Server-side time gate — rejects votes outside the 9 AM – 1 PM EST window.
+  if (!isVotingOpen()) {
     return NextResponse.json(
-      { error: 'Voting for this section is not currently open.' },
+      { error: 'Voting is not currently open.' },
+      { status: 403 },
+    );
+  }
+
+  // Only Northeastern addresses may vote.
+  if (!isAllowedEmail(email)) {
+    return NextResponse.json(
+      { error: `Please use a ${ALLOWED_EMAIL_DOMAINS_LABEL} email address.` },
       { status: 403 },
     );
   }

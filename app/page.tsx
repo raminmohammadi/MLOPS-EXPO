@@ -2,16 +2,13 @@
 import { useState, useEffect } from 'react';
 import teamsData from '@/lib/teams.json';
 import TeamCard from '@/components/TeamCard';
-import VideoModal from '@/components/VideoModal';
+import VoteModal from '@/components/VoteModal';
 import Leaderboard from '@/components/Leaderboard';
-import { getPhase, isSectionVotingOpen, SCHEDULE, type Phase } from '@/lib/schedule';
+import { getPhase, isVotingOpen, SCHEDULE, type Phase } from '@/lib/schedule';
 
 interface Team {
   id: number;
   name: string;
-  logo: string;
-  youtubeId: string;
-  section: number;
 }
 
 type View = 'grid' | 'top5';
@@ -21,7 +18,7 @@ export default function ExpoPage() {
   const [view, setView] = useState<View>('grid');
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
 
-  // Re-evaluate every 30 s so the page auto-transitions between sections.
+  // Re-evaluate every 30 s so the page auto-transitions as the day progresses.
   useEffect(() => {
     const tick = () => {
       const p = getPhase();
@@ -34,33 +31,26 @@ export default function ExpoPage() {
     return () => clearInterval(id);
   }, []);
 
-  const activeSection: 1 | 2 | null =
-    phase.kind === 'section_1' ? 1 :
-    phase.kind === 'section_2' ? 2 : null;
-
+  const votingActive = phase.kind === 'voting';
   const leaderboardVisible = phase.kind === 'post_voting' && phase.leaderboardReady;
-  const votingOpen = activeSection ? isSectionVotingOpen(activeSection) : false;
+  const votingOpen = isVotingOpen();
 
-  const visibleTeams = activeSection
-    ? (teamsData as Team[]).filter((t) => t.section === activeSection)
-    : [];
+  const teams = teamsData as Team[];
 
   return (
     <main className="text-white px-8 py-6">
       {/* ── Top nav ─────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-8">
-        {/* Section status badge */}
-        {activeSection ? (
+        {/* Status badge */}
+        {votingActive ? (
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/15 border border-green-500/30 text-green-400 text-xs font-bold uppercase tracking-wider">
               <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
               Live
             </span>
             <div>
-              <p className="text-white font-bold text-lg leading-none">Section {activeSection}</p>
-              <p className="text-slate-500 text-xs mt-0.5">
-                {activeSection === 1 ? SCHEDULE.section1.label : SCHEDULE.section2.label}
-              </p>
+              <p className="text-white font-bold text-lg leading-none">Voting is open</p>
+              <p className="text-slate-500 text-xs mt-0.5">{SCHEDULE.voting.label}</p>
             </div>
           </div>
         ) : (
@@ -69,7 +59,7 @@ export default function ExpoPage() {
 
         {/* Nav buttons */}
         <nav className="flex gap-2">
-          {activeSection && (
+          {(votingActive || leaderboardVisible) && (
             <button
               onClick={() => setView('grid')}
               className={`px-5 py-2 rounded-lg font-medium transition-colors ${
@@ -95,9 +85,9 @@ export default function ExpoPage() {
       {/* ── Content ─────────────────────────────────────────── */}
       {view === 'top5' && leaderboardVisible ? (
         <Leaderboard />
-      ) : activeSection ? (
+      ) : votingActive || leaderboardVisible ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-          {visibleTeams.map((team) => (
+          {teams.map((team) => (
             <TeamCard key={team.id} team={team} onSelect={() => setSelectedTeam(team)} />
           ))}
         </div>
@@ -106,7 +96,7 @@ export default function ExpoPage() {
       )}
 
       {selectedTeam && (
-        <VideoModal
+        <VoteModal
           team={selectedTeam}
           votingOpen={votingOpen}
           onClose={() => setSelectedTeam(null)}
@@ -116,24 +106,17 @@ export default function ExpoPage() {
   );
 }
 
-// ── Schedule card shown outside active windows ───────────────────────────────
+// ── Schedule card shown outside the voting window ────────────────────────────
 
 function ScheduleCard({ phase }: { phase: Phase }) {
-  const emoji =
-    phase.kind === 'before_event'      ? '⏳' :
-    phase.kind === 'between_sections'  ? '☕' : '🏁';
+  const emoji = phase.kind === 'before_event' ? '⏳' : '🏁';
 
   const headline =
-    phase.kind === 'before_event'     ? "Event hasn't started yet" :
-    phase.kind === 'between_sections' ? 'Break — Section 2 starts soon' :
-    phase.kind === 'post_voting' && !(phase as { leaderboardReady: boolean }).leaderboardReady
-                                      ? 'Voting has ended' : 'MLOps Expo Season 6';
+    phase.kind === 'before_event' ? "Voting hasn't opened yet" : 'Voting has ended';
 
   const rows = [
-    { label: 'Section 1',    time: '9:30 AM – 11:30 AM EDT' },
-    { label: 'Break',        time: '11:30 AM – 12:00 PM EDT' },
-    { label: 'Section 2',    time: '12:00 PM – 2:00 PM EDT'  },
-    { label: 'Leaderboard',  time: '2:30 PM EDT'              },
+    { label: 'Voting',      time: SCHEDULE.voting.label },
+    { label: 'Leaderboard', time: 'After voting closes'  },
   ];
 
   return (
@@ -142,7 +125,7 @@ function ScheduleCard({ phase }: { phase: Phase }) {
       <h2 className="text-2xl font-bold text-white">{headline}</h2>
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-left space-y-3">
         <p className="text-slate-500 text-xs uppercase tracking-widest font-semibold mb-4">
-          April 15, 2026 — Schedule
+          {SCHEDULE.eventDateLabel} — Schedule
         </p>
         {rows.map(({ label, time }) => (
           <div key={label} className="flex justify-between items-center">

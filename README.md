@@ -1,19 +1,20 @@
-# MLOps Expo Season 6
+# MLOps Expo Chapter 7
 
-Elegant expo website for showcasing 30 team demos and collecting live audience votes via QR code. Built with Next.js 16, Tailwind CSS, and deployed on Vercel.
+Elegant expo website for showcasing the Chapter 7 team projects (December 8, 2026) and collecting live audience votes. Built with Next.js 16, Tailwind CSS, and deployed on Vercel.
 
 ## Features
 
-- **Team grid** — 30 teams displayed as cards with logo and name
-- **Video modal** — click any team to watch their YouTube demo with autoplay; close by clicking the backdrop or ✕
-- **QR voting** — each modal shows a unique QR code linking to `/vote?teamId=…`; attendees scan it on their phone
-- **One vote per email** — the voting page accepts an email address and rejects duplicates (409 Conflict)
-- **Live leaderboard** — "Top 5" tab polls `/api/teams` every 5 seconds and renders a live-updating bar chart sorted by vote count
+- **Team grid** — every team shown as a card with its team number and product name (no logos, no demo videos)
+- **One section** — all teams appear together in a single voting window
+- **QR voting** — click a team to open its vote panel with a unique QR code linking to `/vote?teamId=…`; attendees scan it on their phone
+- **Northeastern-only** — only `@northeastern.edu` and `@neu.edu` email addresses may vote (enforced server-side)
+- **One vote per person** — each email may cast exactly one vote, for a single team; a second attempt is rejected (409 Conflict)
+- **Timed window** — voting is open **9:00 AM – 1:00 PM EST on December 8, 2026**; the server rejects any vote outside that window
+- **Live leaderboard** — once voting closes, the "Top 5" tab polls `/api/teams` every 5 seconds and renders a live bar chart sorted by vote count
 
 ## Getting Started
 
 ```bash
-cd mlops-expo-site
 npm install
 npm run dev
 ```
@@ -22,19 +23,17 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Before the Expo — Checklist
 
-### 1. Fill in team data
+### 1. Confirm team data
 
-Edit `lib/teams.json`. Each entry follows this shape:
+Edit `lib/teams.json`. Each entry is just a team number and product name:
 
 ```json
-{ "id": "1", "name": "Your Real Team Name", "logo": "/logos/team-01.png", "youtubeId": "YOUTUBE_VIDEO_ID" }
+{ "id": 1, "name": "Meridian" }
 ```
 
-The `youtubeId` is the part after `v=` in a YouTube URL (e.g. `dQw4w9WgXcQ` for `youtube.com/watch?v=dQw4w9WgXcQ`).
+### 2. Confirm the schedule
 
-### 2. Add team logos
-
-Drop PNG or JPG files into `public/logos/` named `team-01.png` … `team-30.png`. Any resolution works — they are cropped to a circle. If a file is missing the image hides itself gracefully.
+`lib/schedule.ts` holds the single voting window (9:00 AM – 1:00 PM EST) and the event date. Adjust there if the timing changes.
 
 ### 3. Deploy to Vercel
 
@@ -48,20 +47,22 @@ The `/vote` URL is built automatically from `window.location.origin`, so QR code
 
 | Path | Purpose |
 |---|---|
-| `lib/teams.json` | All 30 team entries (name, logo path, YouTube ID) |
-| `lib/store.ts` | In-memory vote counter + per-email deduplication singleton |
+| `lib/teams.json` | All team entries (team number + product name) |
+| `lib/schedule.ts` | The single voting window, event date, and phase logic |
+| `lib/email.ts` | Northeastern email eligibility rule (client- and server-safe) |
+| `lib/store.ts` | File-based vote counter + one-vote-per-email enforcement |
 | `app/page.tsx` | Main page — team grid and Top 5 tab |
 | `app/vote/page.tsx` | Server-rendered voting page (reads `teamId` from query string) |
 | `app/api/teams/route.ts` | `GET` — returns all teams sorted by vote count |
-| `app/api/vote/route.ts` | `POST` — records a vote; returns 409 if email already voted |
-| `components/TeamCard.tsx` | Individual team card with hover effect |
-| `components/VideoModal.tsx` | Full-screen modal with YouTube embed and QR code |
-| `components/VoteForm.tsx` | Client-side email form with success / already-voted states |
+| `app/api/vote/route.ts` | `POST` — records a vote; gates on window, email domain, and duplicates |
+| `components/TeamCard.tsx` | Individual team card (number + name) |
+| `components/VoteModal.tsx` | Vote panel with QR code and vote button |
+| `components/VoteForm.tsx` | Email form with success / already-voted / ineligible states |
 | `components/Leaderboard.tsx` | Live Top 5 leaderboard with polling |
 
 ## A Note on Vote Persistence
 
-Votes are stored **in-memory** within the running Node.js process. For a single-day expo with steady traffic (Vercel keeps the lambda warm) this works perfectly — no database setup required.
+Votes are stored in a JSON file under `/tmp` within the running Node.js process. For a single-day expo with steady traffic (Vercel keeps the lambda warm) this works perfectly — no database setup required.
 
 If you ever need votes to survive server restarts or scale across multiple instances, only `lib/store.ts` needs to change. Replace `recordVote` and `getVotes` with calls to any key-value store (Redis, Postgres, etc.) — no other file needs to be touched.
 
@@ -70,3 +71,9 @@ If you ever need votes to survive server restarts or scale across multiple insta
 ```bash
 npx vercel --prod
 ```
+<!-- BEGIN:nextjs-agent-rules -->
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+<!-- END:nextjs-agent-rules -->
+@AGENTS.md

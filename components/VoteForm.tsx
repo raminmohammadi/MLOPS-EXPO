@@ -1,13 +1,13 @@
 'use client';
 import { useState } from 'react';
+import { isAllowedEmail, ALLOWED_EMAIL_DOMAINS_LABEL } from '@/lib/email';
 
 interface Team {
   id: number;
   name: string;
-  logo: string;
 }
 
-type Status = 'idle' | 'loading' | 'success' | 'already_voted' | 'error';
+type Status = 'idle' | 'loading' | 'success' | 'already_voted' | 'ineligible' | 'error';
 
 export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen: boolean }) {
   const [email, setEmail] = useState('');
@@ -20,7 +20,8 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
           <div className="text-5xl">🔒</div>
           <h1 className="text-2xl font-bold">Voting Closed</h1>
           <p className="text-slate-400 text-sm">
-            The voting window for this section has ended. Thank you for participating in MLOps Expo Season 6.
+            The voting window (9:00 AM – 1:00 PM EST) has ended. Thank you for taking part in
+            MLOps Expo Chapter 7.
           </p>
         </div>
       </Screen>
@@ -29,6 +30,13 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
 
   const submitVote = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Client-side hint — the server is still the authoritative gate.
+    if (!isAllowedEmail(email)) {
+      setStatus('ineligible');
+      return;
+    }
+
     setStatus('loading');
 
     try {
@@ -42,6 +50,8 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
         setStatus('success');
       } else if (res.status === 409) {
         setStatus('already_voted');
+      } else if (res.status === 403) {
+        setStatus('ineligible');
       } else {
         setStatus('error');
       }
@@ -59,7 +69,7 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
           <p className="text-slate-400">
             Thanks for voting for <span className="text-white font-semibold">{team.name}</span>.
           </p>
-          <p className="text-slate-500 text-sm">MLOps Expo Season 6</p>
+          <p className="text-slate-500 text-sm">MLOps Expo Chapter 7</p>
         </div>
       </Screen>
     );
@@ -71,7 +81,9 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
         <div className="text-center space-y-4">
           <div className="text-6xl">⚠️</div>
           <h1 className="text-3xl font-bold">Already Voted</h1>
-          <p className="text-slate-400">You have already voted for this team with this email.</p>
+          <p className="text-slate-400">
+            This email has already cast its vote. Each person may vote once only.
+          </p>
         </div>
       </Screen>
     );
@@ -80,15 +92,12 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
   return (
     <Screen>
       <div className="flex flex-col items-center gap-2 mb-6">
-        <img
-          src={`/logos/${team.logo}`}
-          alt={team.name}
-          className="w-20 h-20 rounded-full object-cover border-2 border-slate-700"
-          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-        />
-        <h1 className="text-2xl font-bold text-white">{team.name}</h1>
+        <span className="text-xs font-semibold uppercase tracking-widest text-blue-400">
+          Team {team.id}
+        </span>
+        <h1 className="text-2xl font-bold text-white text-center">{team.name}</h1>
         <p className="text-slate-400 text-sm text-center">
-          Enter your email to vote. You may vote for each team once.
+          Enter your Northeastern email to vote. You may vote once only.
         </p>
       </div>
 
@@ -97,8 +106,11 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
           required
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@university.edu"
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (status === 'ineligible' || status === 'error') setStatus('idle');
+          }}
+          placeholder="you@northeastern.edu"
           className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
         />
         <button
@@ -108,6 +120,11 @@ export default function VoteForm({ team, votingOpen }: { team: Team; votingOpen:
         >
           {status === 'loading' ? 'Submitting…' : 'Cast My Vote'}
         </button>
+        {status === 'ineligible' && (
+          <p className="text-amber-400 text-center text-sm">
+            Only {ALLOWED_EMAIL_DOMAINS_LABEL} email addresses can vote.
+          </p>
+        )}
         {status === 'error' && (
           <p className="text-red-400 text-center text-sm">Something went wrong. Please try again.</p>
         )}
